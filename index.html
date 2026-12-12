@@ -1461,6 +1461,7 @@ function openTxSheet(opts) {
     '<div class="field"><label>Date & time</label><input class="in" type="datetime-local" id="f-date"></div>' +
     '<div class="field"><label>Note</label><input class="in" id="f-note" maxlength="200" placeholder="Optional"></div>' +
     (editing && !String(editing.id).startsWith('tmp_') ? '<div class="field"><label>Was this a…</label><div class="actions" style="margin:0"><button type="button" class="btn ghost" id="f-loan">🤝 Loan</button><button type="button" class="btn ghost" id="f-bill">🧾 Bill payment</button></div></div>' : '') +
+    (!editing ? '<div class="field"><label>Also a…</label><div class="actions" style="margin:0"><button type="button" class="btn ghost" id="f-nloan">🤝 Loan</button><button type="button" class="btn ghost" id="f-nbill">🧾 Bill payment</button></div><div class="hint" id="f-nhint" style="margin-top:6px"></div></div>' : '') +
     '<div class="err" id="f-err" role="alert"></div>' +
     '<div class="actions">' + (editing ? '<button class="btn danger" id="f-del" aria-label="Delete">' + svg('trash') + '</button>' : '') +
     '<button class="btn primary" id="f-save"></button></div>';
@@ -1549,8 +1550,21 @@ function openTxSheet(opts) {
         if (editing && editing.status === 'needs_review') payload.status = 'ok'; // saving a reviewed item confirms it
         localStorage.setItem('mt_last_account', f.account_id);
         sh.close();
-        if (editing) saveEditedTx(editing.id, payload, f); else saveNewTx(payload, f);
+        if (editing) saveEditedTx(editing.id, payload, f);
+        else saveNewTx(payload, f).then((real) => {
+          if (real && f.link === 'loan') openLoanLinkSheet(real); else if (real && f.link === 'bill') openBillLinkSheet(real);
+        });
       };
+      if (!editing) {
+        const paintLink = () => {
+          q('#f-nloan').className = 'btn ' + (f.link === 'loan' ? 'primary' : 'ghost');
+          q('#f-nbill').className = 'btn ' + (f.link === 'bill' ? 'primary' : 'ghost');
+          q('#f-nhint').textContent = f.link === 'loan' ? 'After saving you’ll pick the person and the loan.' : f.link === 'bill' ? 'After saving you’ll pick the bills it paid.' : '';
+        };
+        q('#f-nloan').onclick = () => { f.link = f.link === 'loan' ? '' : 'loan'; paintLink(); };
+        q('#f-nbill').onclick = () => { f.link = f.link === 'bill' ? '' : 'bill'; paintLink(); };
+        paintLink();
+      }
       if (editing && q('#f-loan')) {
         q('#f-loan').onclick = () => { sh.close(); openLoanLinkSheet(editing); };
         q('#f-bill').onclick = () => { sh.close(); openBillLinkSheet(editing); };
@@ -1679,9 +1693,11 @@ async function saveNewTx(payload, draft) {
     const real = await rpc('createTransaction', payload);
     S.txs[S.txs.indexOf(tmp)] = real; sortTxs();
     afterWrite(null);
+    return real;
   } catch (e) {
     S.txs.splice(S.txs.indexOf(tmp), 1);
     afterWrite(e, () => openTxSheet({ draft }));
+    return null;
   }
 }
 
