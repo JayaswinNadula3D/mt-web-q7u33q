@@ -1460,6 +1460,7 @@ function openTxSheet(opts) {
     '<div class="field" id="f-cat-wrap"><label>Category</label><div class="chips" id="f-cats"></div></div>' +
     '<div class="field"><label>Date & time</label><input class="in" type="datetime-local" id="f-date"></div>' +
     '<div class="field"><label>Note</label><input class="in" id="f-note" maxlength="200" placeholder="Optional"></div>' +
+    (editing && !String(editing.id).startsWith('tmp_') ? '<div class="field"><label>Was this a…</label><div class="actions" style="margin:0"><button type="button" class="btn ghost" id="f-loan">🤝 Loan</button><button type="button" class="btn ghost" id="f-bill">🧾 Bill payment</button></div></div>' : '') +
     '<div class="err" id="f-err" role="alert"></div>' +
     '<div class="actions">' + (editing ? '<button class="btn danger" id="f-del" aria-label="Delete">' + svg('trash') + '</button>' : '') +
     '<button class="btn primary" id="f-save"></button></div>';
@@ -1550,8 +1551,111 @@ function openTxSheet(opts) {
         sh.close();
         if (editing) saveEditedTx(editing.id, payload, f); else saveNewTx(payload, f);
       };
+      if (editing && q('#f-loan')) {
+        q('#f-loan').onclick = () => { sh.close(); openLoanLinkSheet(editing); };
+        q('#f-bill').onclick = () => { sh.close(); openBillLinkSheet(editing); };
+      }
       if (editing) q('#f-del').onclick = () => { sh.close(); askDeleteTx(editing.id); };
       if (!editing) setTimeout(() => amountEl.focus(), 380);
+    }
+  });
+}
+
+// ---------- Turn an existing transaction into a loan entry or a bill payment ---------------
+/** Adds a short tag to the transaction's note so you can see later what it was. */
+async function tagTx(tx, text) {
+  const note = ((tx.note ? tx.note + ' · ' : '') + text).slice(0, 200);
+  await rpc('updateTransaction', tx.id, { note });
+}
+
+function openLoanLinkSheet(tx) {
+  const c = accCur(tx.account_id), amt = Number(tx.amount), out = tx.type !== 'income';
+  const st = { dir: out ? 'given' : 'taken', target: 'new', mode: '' };
+  const loans = S.loans.filter((l) => l.remaining > 0 && l.currency === c);
+  const autoMode = (l) => ((out) === (l.direction === 'given') ? 'add' : 'repay');
+  const chip = (on, attrs, label) => '<button type="button" class="chip' + (on ? ' on' : '') + '" ' + attrs + '>' + label + '</button>';
+  openSheet({
+    title: 'Make this a loan',
+    html: '<div class="hint" style="margin:0 0 12px">' + esc(money(amt, c)) + ' · ' + esc(txDisplay(tx).title) + '</div>' +
+      '<div class="field"><label>Which loan?</label><div class="chips" id="l-target"></div></div>' +
+      '<div id="l-new"><div class="field"><label>Money you…</label><div class="chips" id="l-dir"></div></div>' +
+      '<div class="field"><label>Person</label><input class="in" id="l-person" maxlength="60" autocomplete="off" placeholder="Name"></div></div>' +
+      '<div id="l-ex" style="display:none"><div class="field"><label>What should it do?</label><div class="chips" id="l-mode"></div></div></div>' +
+      '<p class="hint" id="l-explain" style="margin:0 0 10px"></p><div class="err" id="l-err" role="alert"></div>' +
+      '<div class="actions"><button class="btn primary" id="l-go">Save loan</button></div>',
+    onMount(sh) {
+      const q = (x) => sh.body.querySelector(x);
+      const cur = () => loans.find((l) => l.id === st.target);
+      const paint = () => {
+        q('#l-target').innerHTML = chip(st.target === 'new', 'data-t="new"', '＋ New loan') +
+          loans.map((l) => chip(st.target === l.id, 'data-t="' + esc(l.id) + '"', esc(l.person) + ' · ' + (l.direction === 'given' ? 'owes you' : 'you owe'))).join('');
+        const l = cur();
+        q('#l-new').style.display = l ? 'none' : ''; q('#l-ex').style.display = l ? '' : 'none';
+        q('#l-dir').innerHTML = chip(st.dir === 'given', 'data-d="given"', 'Gave (they owe you)') + chip(st.dir === 'taken', 'data-d="taken"', 'Took (you owe them)');
+        if (l) {
+          if (!st.mode) st.mode = autoMode(l);
+          q('#l-mode').innerHTML = chip(st.mode === 'add', 'data-m="add"', 'Add to this loan') + chip(st.mode === 'repay', 'data-m="repay"', 'Counts as a repayment');
+          q('#l-explain').textContent = st.mode === 'add'
+            ? l.person + '’s loan goes from ' + money(l.amount, c) + ' to ' + money(round2(l.amount + amt), c) + '.'
+            : money(amt, c) + ' is recorded as paid on ' + l.person + '’s loan (' + money(l.remaining, c) + ' left now).';
+        } else {
+          q('#l-explain').textContent = st.dir === 'given' ? 'Adds a new loan: the person owes you ' + money(amt, c) + '.' : 'Adds a new loan: you owe the person ' + money(amt, c) + '.';
+        }
+      };
+      paint();
+      q('#l-target').onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; st.target = b.dataset.t; st.mode = ''; paint(); };
+      q('#l-dir').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; st.dir = b.dataset.d; paint(); };
+      q('#l-mode').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; st.mode = b.dataset.m; paint(); };
+      q('#l-go').onclick = async () => {
+        const l = cur(), person = q('#l-person').value.trim();
+        if (!l && !person) { q('#l-err').textContent = 'Enter the person’s name'; return; }
+        q('#l-go').disabled = true; q('#l-err').textContent = '';
+        try {
+          let name;
+          if (!l) {
+            await rpc('createLoan', { direction: st.dir, person, amount: amt, currency: c, date: toLocalInput(new Date(tx.date)).slice(0, 10), note: 'From a transaction' });
+            name = person;
+          } else if (st.mode === 'add') { await rpc('updateLoan', l.id, { amount: round2(l.amount + amt) }); name = l.person; }
+          else { await rpc('addLoanPayment', l.id, amt); name = l.person; }
+          await tagTx(tx, 'Loan: ' + name);
+          sh.close(); await load(true); toast('Saved to Loans · ' + name);
+        } catch (e) { q('#l-err').textContent = cleanErr(e); q('#l-go').disabled = false; }
+      };
+    }
+  });
+}
+
+function openBillLinkSheet(tx) {
+  const c = accCur(tx.account_id), bills = S.bills.filter((b) => b.active), picked = new Set();
+  openSheet({
+    title: 'Which bills did this pay?',
+    html: '<div class="hint" style="margin:0 0 12px">' + esc(money(Number(tx.amount), c)) + ' · ' + esc(txDisplay(tx).title) + '. Pick one or more; they are ticked as paid for this ' + 'period. No new transaction is added.</div>' +
+      (bills.length ? '<div class="chips" id="b-list"></div>' : '<p class="muted">You have no bills yet. Add them in the Bills tab.</p>') +
+      '<div class="err" id="b-err" role="alert"></div><div class="actions"><button class="btn primary" id="b-go" disabled>Tick as paid</button></div>',
+    onMount(sh) {
+      const q = (x) => sh.body.querySelector(x);
+      const paint = () => {
+        if (!q('#b-list')) return;
+        q('#b-list').innerHTML = bills.map((b) => b.status === 'paid'
+          ? '<button type="button" class="chip" disabled style="opacity:.5">✓ ' + esc(b.name) + ' (paid)</button>'
+          : '<button type="button" class="chip' + (picked.has(b.id) ? ' on' : '') + '" data-b="' + esc(b.id) + '">' + esc(b.name) + '</button>').join('');
+        q('#b-go').disabled = !picked.size;
+        q('#b-go').textContent = picked.size > 1 ? 'Tick ' + picked.size + ' bills as paid' : 'Tick as paid';
+      };
+      paint();
+      if (q('#b-list')) q('#b-list').onclick = (e) => {
+        const b = e.target.closest('[data-b]'); if (!b) return;
+        picked.has(b.dataset.b) ? picked.delete(b.dataset.b) : picked.add(b.dataset.b); paint();
+      };
+      q('#b-go').onclick = async () => {
+        q('#b-go').disabled = true; q('#b-err').textContent = '';
+        try {
+          const ids = [...picked], names = bills.filter((b) => picked.has(b.id)).map((b) => b.name);
+          await rpc('markBillsPaid', ids);
+          await tagTx(tx, 'Paid: ' + names.join(', '));
+          sh.close(); await load(true); toast(names.join(', ') + ' ticked as paid');
+        } catch (e) { q('#b-err').textContent = cleanErr(e); q('#b-go').disabled = false; }
+      };
     }
   });
 }
