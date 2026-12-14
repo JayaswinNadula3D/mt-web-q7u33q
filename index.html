@@ -134,7 +134,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   transition: color .2s, background .25s;
 }
 .nav-item svg { transition: transform .35s var(--spring); }
-.nav-item.on { color: var(--accent-text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--glass-edge); }
+.nav-item.on { color: var(--accent-text); font-weight: 700; }
+.nav-item.on svg { stroke-width: 2.2; }
 .nav-item:active svg { transform: scale(.88); }
 
 .fab {
@@ -157,6 +158,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   }
   .nav .brand { display: flex; align-items: center; gap: 10px; padding: 4px 12px 22px; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
   .brand i { width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(145deg, #64A8FF, #007AFF); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+  .nav-item.on { background: var(--accent-soft); }
   .nav-item { flex: none; flex-direction: row; gap: 12px; padding: 11px 14px; font-size: 15px; border-radius: 16px; }
   .nav-item:hover { background: var(--surface-2); }
   .page { margin-left: calc(var(--nav-w) + 12px); padding: 44px 48px 80px; }
