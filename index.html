@@ -136,6 +136,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .nav-item svg { transition: transform .35s var(--spring); }
 .nav-item.on { color: var(--accent-text); font-weight: 700; }
 .nav-item.on svg { stroke-width: 2.2; }
+.nav-item { -webkit-tap-highlight-color: transparent; background: none; }
+.nav-item:focus, .nav-item:focus-visible { outline: none; background: none; }
 .nav-item:active svg { transform: scale(.88); }
 
 .fab {
