@@ -9,7 +9,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Money">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#5B5BD6">
+  <meta name="theme-color" content="#F2F2F7">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="icon-192.png">
@@ -528,6 +528,71 @@ select.set-in { width: 110px; text-align: left; }
 .paybtn:active { transform: scale(.94); }
 .paybtn.paid { background: var(--income-soft, rgba(31,169,113,.14)); color: var(--income, #1FA971); }
 .paybtn svg { width: 15px; height: 15px; stroke-width: 3; }
+</style>
+
+<style>
+/* ---------- Liquid glass material ----------
+   Glass is for floating chrome only (tab bar, sheets, toasts, controls). Content stays on solid grouped surfaces.
+   A soft coloured ground sits behind everything so the glass has something to refract. */
+:root {
+  --ground-a: rgba(10, 132, 255, .20); --ground-b: rgba(255, 159, 10, .16); --ground-c: rgba(175, 82, 222, .14);
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 46%);
+  --glass-tint: rgba(255, 255, 255, .50);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground-a: rgba(10, 132, 255, .26); --ground-b: rgba(191, 90, 242, .20); --ground-c: rgba(255, 159, 10, .10);
+    --sheen: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 46%);
+    --glass-tint: rgba(58, 58, 64, .46);
+  }
+}
+:root[data-theme="dark"] {
+  --ground-a: rgba(10, 132, 255, .26); --ground-b: rgba(191, 90, 242, .20); --ground-c: rgba(255, 159, 10, .10);
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 46%);
+  --glass-tint: rgba(58, 58, 64, .46);
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 38% at 12% 4%, var(--ground-a), transparent 70%),
+    radial-gradient(55% 36% at 100% 30%, var(--ground-b), transparent 70%),
+    radial-gradient(70% 40% at 20% 100%, var(--ground-c), transparent 72%);
+}
+/* Floating chrome: tinted, blurred, with a bright top edge and a faint specular sheen. */
+.nav, .toast, .sheet {
+  background-color: var(--glass-tint);
+  background-image: var(--sheen);
+  -webkit-backdrop-filter: saturate(200%) blur(30px); backdrop-filter: saturate(200%) blur(30px);
+}
+.nav {
+  box-shadow: inset 0 0 0 .5px var(--glass-edge), inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 rgba(0, 0, 0, .05), 0 14px 36px rgba(0, 0, 0, .16), 0 2px 8px rgba(0, 0, 0, .08);
+}
+.sheet { background-image: var(--sheen), linear-gradient(var(--glass-tint), var(--glass-tint)); }
+.nav-item.on svg { transform: translateY(-1px) scale(1.06); }
+/* Controls inside glass */
+.seg { background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: inset 0 0 0 .5px var(--line); }
+.seg::before { background: var(--surface); box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 6px rgba(0, 0, 0, .14); }
+.icon-btn { background: color-mix(in srgb, var(--ink) 9%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 .5px var(--glass-edge); border-radius: 50%; }
+.chip { background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.chip.on { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.fab {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 52%), color-mix(in srgb, var(--accent) 92%, transparent);
+  -webkit-backdrop-filter: saturate(200%) blur(14px); backdrop-filter: saturate(200%) blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(0, 0, 0, .12), inset 0 0 0 .5px rgba(255, 255, 255, .3), 0 12px 28px color-mix(in srgb, var(--accent) 38%, transparent), 0 3px 8px rgba(0, 0, 0, .18);
+}
+/* Solid grouped content, lifted slightly off the ground */
+.card { box-shadow: 0 0 0 .5px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .04); }
+.acc { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 12px 26px color-mix(in srgb, var(--c) 28%, transparent), 0 2px 6px rgba(0, 0, 0, .12); }
+.btn.primary { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent); }
+.backdrop { background: rgba(0, 0, 0, .28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+/* No blur support, or the user asked for less transparency: fall back to solid surfaces. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav, .toast, .sheet { background-color: var(--surface); background-image: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nav, .toast, .sheet { background-color: var(--surface); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (min-width: 900px) { .nav-item.on svg { transform: none; } }
 </style>
 
 </head>
