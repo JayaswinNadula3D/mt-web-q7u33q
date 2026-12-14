@@ -120,7 +120,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .big-n { font-size: 34px; font-weight: 750; letter-spacing: -.03em; line-height: 1.15; margin-bottom: 2px; }
 .stack { display: flex; height: 14px; border-radius: 8px; overflow: hidden; background: var(--surface-2); margin: 16px 0 10px; gap: 2px; }
 .stack i { display: block; height: 100%; min-width: 0; transition: width .8s var(--ease); }
-.s-bill { background: #6E56CF; } .s-exp { background: #F5A524; } .s-left { background: #1FA971; }
+.s-bill { background: #6E56CF; } .s-loan { background: #E5484D; } .s-exp { background: #F5A524; } .s-left { background: #1FA971; }
 .stack-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
 .stack-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
 .hb { margin-bottom: 13px; } .hb:last-child { margin-bottom: 0; }
@@ -1954,20 +1954,20 @@ function openPaySheet(bill) {
 }
 
 // ---------- Budget: an estimated normal month (not from your accounts) -------------------------
-const BUD = { income: { one: 'Income', many: 'Income', color: '#1FA971' }, bill: { one: 'Bill', many: 'Bills', color: '#6E56CF' }, expense: { one: 'Expense', many: 'Expenses', color: '#F5A524' } };
+const BUD = { loan: { one: 'Loan payment', many: 'Loan payments', color: '#E5484D' }, income: { one: 'Income', many: 'Income', color: '#1FA971' }, bill: { one: 'Bill', many: 'Bills', color: '#6E56CF' }, expense: { one: 'Expense', many: 'Expenses', color: '#F5A524' } };
 const budMonthly = (b) => (b.frequency === 'yearly' ? Number(b.amount) / 12 : Number(b.amount));
 
 function budgetStats() {
   const sum = (k) => round2(S.budget.filter((b) => b.kind === k).reduce((s, b) => s + budMonthly(b), 0));
-  const income = sum('income'), bills = sum('bill'), exp = sum('expense'), spend = round2(bills + exp), left = round2(income - spend);
-  return { income, bills, exp, spend, left, rate: income > 0 ? left / income : 0 };
+  const income = sum('income'), bills = sum('bill'), loans = sum('loan'), exp = sum('expense'), spend = round2(bills + loans + exp), left = round2(income - spend);
+  return { income, bills, loans, exp, spend, left, rate: income > 0 ? left / income : 0 };
 }
 
 function budgetRowHTML(b) {
   const cat = S.catById.get(b.category_id), c = cur();
   const sub = [b.day_of_month ? 'Day ' + b.day_of_month : '', b.frequency === 'yearly' ? 'Yearly · ' + money(Number(b.amount), c) : '', cat ? cat.name : '', b.note || ''].filter(Boolean).join(' · ') || 'Every month';
   return '<div class="row-wrap"><div class="row" data-act="edit-budget" data-id="' + esc(b.id) + '" tabindex="0" role="button">' +
-    '<div class="ico" style="--c:' + (cat ? esc(cat.color) : BUD[b.kind].color) + '">' + esc(cat ? cat.icon : (b.kind === 'income' ? '💰' : b.kind === 'bill' ? '🧾' : '🛒')) + '</div>' +
+    '<div class="ico" style="--c:' + (cat ? esc(cat.color) : BUD[b.kind].color) + '">' + esc(cat ? cat.icon : (b.kind === 'income' ? '💰' : b.kind === 'bill' ? '🧾' : b.kind === 'loan' ? '🤝' : '🛒')) + '</div>' +
     '<div class="meta"><div class="t1">' + esc(b.name) + '</div><div class="t2">' + esc(sub) + '</div></div>' +
     '<div class="amt ' + (b.kind === 'income' ? 'income' : 'expense') + '">' + money(round2(budMonthly(b)), c) + '</div></div></div>';
 }
@@ -1999,8 +1999,8 @@ function renderBudget(animate) {
     const hero = '<section class="card pad bud-hero"><div class="lbl">' + (over ? 'Over budget by' : 'Left over each month') + '</div>' +
       '<div class="big-n ' + (over ? 'expense' : 'income') + '">' + money(Math.abs(st.left), c) + '</div>' +
       '<div class="muted" style="font-size:14px">From an estimated income of ' + money(st.income, c) + '</div>' +
-      '<div class="stack" role="img" aria-label="Income split into bills, expenses and what is left"><i class="s-bill" style="width:' + pct(st.bills) + '%"></i><i class="s-exp" style="width:' + pct(st.exp) + '%"></i><i class="s-left" style="width:' + pct(st.left) + '%"></i></div>' +
-      '<div class="stack-leg"><span><i class="s-bill"></i>Bills ' + money(st.bills, c, { noDec: true }) + '</span><span><i class="s-exp"></i>Expenses ' + money(st.exp, c, { noDec: true }) + '</span>' +
+      '<div class="stack" role="img" aria-label="Income split into bills, expenses and what is left"><i class="s-bill" style="width:' + pct(st.bills) + '%"></i><i class="s-loan" style="width:' + pct(st.loans) + '%"></i><i class="s-exp" style="width:' + pct(st.exp) + '%"></i><i class="s-left" style="width:' + pct(st.left) + '%"></i></div>' +
+      '<div class="stack-leg"><span><i class="s-bill"></i>Bills ' + money(st.bills, c, { noDec: true }) + '</span>' + (st.loans ? '<span><i class="s-loan"></i>Loans ' + money(st.loans, c, { noDec: true }) + '</span>' : '') + '<span><i class="s-exp"></i>Expenses ' + money(st.exp, c, { noDec: true }) + '</span>' +
       (over ? '' : '<span><i class="s-left"></i>Left ' + money(st.left, c, { noDec: true }) + '</span>') + '</div></section>';
 
     const stats = '<div class="stats3"><div class="stat"><small>Income</small><b class="income">' + money(st.income, c, { noDec: true }) + '</b></div>' +
@@ -2010,8 +2010,8 @@ function renderBudget(animate) {
     // Planned spending by category (donut) and by item (bars).
     const spendItems = S.budget.filter((b) => b.kind !== 'income');
     const byCat = new Map();
-    spendItems.forEach((b) => { const k = S.catById.has(b.category_id) ? b.category_id : ''; byCat.set(k, (byCat.get(k) || 0) + budMonthly(b)); });
-    const cats = [...byCat.entries()].map(([id, amount]) => { const k = S.catById.get(id); return { name: k ? k.name : 'Uncategorised', icon: k ? k.icon : '🧾', color: k ? k.color : '#94A3B8', amount: round2(amount) }; })
+    spendItems.forEach((b) => { const k = b.kind === 'loan' ? '__loan' : S.catById.has(b.category_id) ? b.category_id : ''; byCat.set(k, (byCat.get(k) || 0) + budMonthly(b)); });
+    const cats = [...byCat.entries()].map(([id, amount]) => { if (id === '__loan') return { name: 'Loan payments', icon: '🤝', color: BUD.loan.color, amount: round2(amount) }; const k = S.catById.get(id); return { name: k ? k.name : 'Uncategorised', icon: k ? k.icon : '🧾', color: k ? k.color : '#94A3B8', amount: round2(amount) }; })
       .sort((a, b) => b.amount - a.amount);
     cats.forEach((k) => { k.pct = st.spend ? k.amount / st.spend : 0; });
     const C = 2 * Math.PI * 70; let acc = 0;
@@ -2040,7 +2040,7 @@ function renderBudget(animate) {
     };
     const sh = (v) => (st.income > 0 ? v / st.income : 0);
     const ruleCard = st.income > 0 ? '<section class="card pad"><div class="card-title">Is the split healthy?</div>' +
-      rule('Bills', 'aim for 50% or less', sh(st.bills), 0.5, true) + rule('Other spending', 'aim for 30% or less', sh(st.exp), 0.3, true) + rule('Saved', 'aim for 20% or more', Math.max(0, st.rate), 0.2, false) +
+      rule('Bills & loans', 'aim for 50% or less', sh(st.bills + st.loans), 0.5, true) + rule('Other spending', 'aim for 30% or less', sh(st.exp), 0.3, true) + rule('Saved', 'aim for 20% or more', Math.max(0, st.rate), 0.2, false) +
       '<p class="hint" style="margin:10px 0 0">A common guide: about half on needs, a third on wants, a fifth saved. The line marks the goal.</p></section>' : '';
 
     // Handy numbers.
@@ -2074,7 +2074,7 @@ function renderBudget(animate) {
     body = hero + stats + '<div class="ins-grid"><section class="card pad"><div class="card-title">Planned spending by category</div>' + donut + '</section>' +
       '<section class="card pad"><div class="card-title">Biggest items</div>' + (bars || '<p class="muted">Nothing yet.</p>') + '</section></div>' +
       '<div class="ins-grid" style="margin-top:16px">' + ruleCard + keys + '</div><div style="margin-top:16px">' + cmp + '</div>' +
-      section('income') + section('bill') + section('expense') +
+      section('income') + section('bill') + section('loan') + section('expense') +
       (S.bills.length ? '<div style="margin-top:16px"><button class="btn ghost block" data-act="import-bills">Import my bills from the Bills tab</button></div>' : '');
   }
   $('#page').innerHTML = '<div class="wrap' + (animate ? ' view-enter' : '') + '"><div class="page-head"><h1>Budget</h1></div>' +
@@ -2089,10 +2089,11 @@ function openBudgetSheet(item, kindHint) {
   const editing = !!item;
   const f = item ? { kind: item.kind, frequency: item.frequency, category_id: item.category_id }
     : { kind: BUD[kindHint] ? kindHint : 'expense', frequency: 'monthly', category_id: '' };
-  const kinds = ['income', 'bill', 'expense'];
+  const kinds = ['income', 'bill', 'loan', 'expense'];
   openSheet({
     title: editing ? item.name : 'Add to budget',
-    html: '<div class="field"><label>Type</label><div class="seg" id="b-kind" style="--n:3;--i:0">' + kinds.map((k) => '<button data-k="' + k + '">' + BUD[k].one + '</button>').join('') + '</div></div>' +
+    html: '<div class="field"><label>Type</label><div class="seg" id="b-kind" style="--n:4;--i:0">' + kinds.map((k) => '<button data-k="' + k + '">' + BUD[k].one + '</button>').join('') + '</div></div>' +
+      '<div class="field" id="b-loanpick" style="display:none"><label>Which loan?</label><div class="chips" id="b-loans"></div></div>' +
       '<div class="field"><label>Name</label><input class="in" id="b-name" maxlength="60" autocomplete="off" placeholder="e.g. Salary, Rent, Groceries"></div>' +
       '<div class="field"><label id="b-amt-l">Amount</label><input class="in" id="b-amount" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>' +
       '<div class="row2"><div class="field"><label>How often</label><div class="seg" id="b-freq" style="--n:2;--i:0"><button data-f="monthly">Monthly</button><button data-f="yearly">Yearly</button></div></div>' +
@@ -2108,6 +2109,10 @@ function openBudgetSheet(item, kindHint) {
       const paint = () => {
         const sk = q('#b-kind'); sk.style.setProperty('--i', kinds.indexOf(f.kind)); sk.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === f.kind));
         const sf = q('#b-freq'); sf.style.setProperty('--i', f.frequency === 'yearly' ? 1 : 0); sf.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.f === f.frequency));
+        const owed = S.loans.filter((l) => l.direction === 'taken' && l.remaining > 0);
+        q('#b-loanpick').style.display = f.kind === 'loan' && owed.length ? '' : 'none';
+        q('#b-loans').innerHTML = owed.map((l) => '<button type="button" class="chip' + (q('#b-name').value === l.person ? ' on' : '') + '" data-loan="' + esc(l.id) + '">' + esc(l.person) + ' · ' + esc(money(l.remaining, l.currency)) + ' left</button>').join('');
+        q('#b-name').placeholder = f.kind === 'loan' ? 'e.g. Duli' : 'e.g. Salary, Rent, Groceries';
         q('#b-amt-l').textContent = f.frequency === 'yearly' ? 'Amount per year (' + cur() + ')' : 'Amount per month (' + cur() + ')';
         q('#b-day-l').textContent = f.kind === 'income' ? 'Arrives on day (optional)' : 'Due on day (optional)';
         const want = f.kind === 'income' ? 'income' : 'expense';
@@ -2119,6 +2124,7 @@ function openBudgetSheet(item, kindHint) {
       q('#b-day').value = item && item.day_of_month ? String(item.day_of_month) : (!item && f.kind === 'income' ? '1' : ''); q('#b-note').value = item ? item.note : '';
       paint(); num(q('#b-amount'), true); num(q('#b-day'), false);
       q('#b-kind').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { f.kind = b.dataset.k; paint(); } };
+      q('#b-loans').onclick = (e) => { const b = e.target.closest('[data-loan]'); if (!b) return; const l = S.loans.find((x) => x.id === b.dataset.loan); if (l) { q('#b-name').value = l.person; paint(); } };
       q('#b-freq').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) { f.frequency = b.dataset.f; paint(); } };
       q('#b-cats').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (b) { f.category_id = f.category_id === b.dataset.cat ? '' : b.dataset.cat; paint(); } };
       q('#b-save').onclick = async () => {
