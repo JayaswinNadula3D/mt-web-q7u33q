@@ -195,6 +195,43 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 .card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-1); overflow: hidden; }
 
+/* ---------- Account cards ---------- */
+.acc-scroll {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+  margin: 0 -16px; padding: 4px 16px 14px; scroll-padding: 0 16px; scrollbar-width: none;
+}
+.acc-scroll::-webkit-scrollbar { display: none; }
+.acc {
+  --c: #5B5BD6;
+  position: relative; flex: 0 0 236px; height: 136px; padding: 16px; text-align: left;
+  display: flex; flex-direction: column; justify-content: space-between;
+  border-radius: 22px; color: #fff; scroll-snap-align: start; overflow: hidden;
+  background: var(--c);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 100%, #fff 12%), color-mix(in srgb, var(--c) 78%, #000));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--c) 30%, transparent);
+  transition: transform .3s var(--spring);
+}
+.acc::after { content: ""; position: absolute; right: -40px; top: -50px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .13); }
+.acc:active { transform: scale(.97); }
+.acc-top { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; position: relative; z-index: 1; }
+.acc-top .e { font-size: 18px; }
+.acc-top span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .95; }
+.acc-bal { font-size: 24px; font-weight: 700; letter-spacing: -.02em; position: relative; z-index: 1; }
+.acc-type { font-size: 12px; font-weight: 600; opacity: .75; text-transform: capitalize; position: relative; z-index: 1; }
+.acc.add {
+  background: transparent; color: var(--muted); box-shadow: none;
+  border: 1.5px dashed color-mix(in srgb, var(--muted) 55%, transparent);
+  align-items: center; justify-content: center; gap: 6px; font-weight: 600;
+}
+.acc.add::after { display: none; }
+.acc.add svg { width: 26px; height: 26px; }
+
+@media (min-width: 900px) {
+  .acc-scroll { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); margin: 0; padding: 4px 0 8px; overflow: visible; }
+  .acc { flex: none; transition: transform .3s var(--spring), box-shadow .3s; }
+  .acc:hover { transform: translateY(-3px); }
+}
+
 /* ---------- Woven band + account rows ---------- */
 .top-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .chip-review { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-size: 13px; font-weight: 700; }
@@ -945,6 +982,12 @@ function bankBadge(a) {
     : '<span class="bank-badge mono" style="--c:' + esc(a.color) + '">' + bank.short + '</span>';
 }
 
+function accCardHTML(a) {
+  return '<button class="acc" style="--c:' + esc(a.color) + '" data-act="edit-account" data-id="' + esc(a.id) + '">' +
+    '<div class="acc-top">' + bankBadge(a) + '<span>' + esc(a.name) + '</span></div>' +
+    '<div><div class="acc-type">' + esc(a.type) + (a.currency !== cur() ? ' · ' + esc(a.currency) : '') + '</div>' +
+    '<div class="acc-bal">' + money(a.balance, a.currency) + '</div></div></button>';
+}
 /** One yarn colour per account: the same colour in the woven band, its legend and its row. */
 const YARNS = ['var(--yarn-a)', 'var(--yarn-b)', 'var(--yarn-c)', 'var(--yarn-d)', '#B98AD6', '#5FB7B2'];
 function yarnOf(a) { const i = S.accounts.findIndex((x) => x.id === a.id); return YARNS[(i < 0 ? 0 : i) % YARNS.length]; }
@@ -979,8 +1022,8 @@ function renderHome(animate) {
   const recent = S.txs.slice(0, 7);
 
   const accounts = active.length
-    ? '<div class="card list">' + active.map(accRowHTML).join('') +
-      '<button class="add-row" data-act="add-account">' + svg('plus') + 'Add account</button></div>'
+    ? '<div class="acc-scroll">' + active.map(accCardHTML).join('') +
+      '<button class="acc add" data-act="add-account">' + svg('plus') + 'Add account</button></div>'
     : '<div class="card empty"><div class="big">🏦</div><h3>Add your first account</h3>' +
       '<p>A bank account, cash, a card… Balances are worked out from your transactions.</p>' +
       '<button class="btn primary" data-act="add-account">Add account</button></div>';
