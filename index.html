@@ -9,7 +9,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Money">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#F2F2F7">
+  <meta name="theme-color" content="#05060D">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" href="icon-192.png">
@@ -595,6 +595,35 @@ body::before {
 @media (min-width: 900px) { .nav-item.on svg { transform: none; } }
 </style>
 
+<style>
+/* ---------- Midnight glass: the chosen look. Deep black, a blue-violet aurora, translucent cards, clear blue accent. ---------- */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #05060D; --surface: rgba(24, 27, 52, .62); --surface-2: rgba(255, 255, 255, .09); --ink: #F5F6FA; --ink-2: #C9CCE0; --muted: #9A9FBC;
+    --line: rgba(255, 255, 255, .11); --accent: #3D8BFF; --accent-ink: #FFFFFF; --accent-text: #7DB4FF; --accent-soft: rgba(61, 139, 255, .22);
+    --income: #5EE0A0; --expense: #FF8A80; --warn: #FFC15E; --income-soft: rgba(94, 224, 160, .16); --expense-soft: rgba(255, 138, 128, .16);
+    --yarn-a: #FFB340; --yarn-b: #FF8A80; --yarn-c: #5EE0A0; --yarn-d: #7DB4FF;
+    --shadow-1: 0 0 0 .5px var(--line); --shadow-2: 0 -1px 0 rgba(255, 255, 255, .12), 0 24px 70px rgba(0, 0, 0, .7);
+    --ground-a: rgba(61, 139, 255, .45); --ground-b: rgba(20, 184, 166, .26); --ground-c: rgba(139, 92, 246, .30);
+    --sheen: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 46%);
+    --glass: rgba(34, 38, 74, .46); --glass-tint: rgba(34, 38, 74, .46); --glass-edge: rgba(255, 255, 255, .24);
+    --glass-shadow: 0 14px 40px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4); } }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #05060D; --surface: rgba(24, 27, 52, .62); --surface-2: rgba(255, 255, 255, .09); --ink: #F5F6FA; --ink-2: #C9CCE0; --muted: #9A9FBC;
+    --line: rgba(255, 255, 255, .11); --accent: #3D8BFF; --accent-ink: #FFFFFF; --accent-text: #7DB4FF; --accent-soft: rgba(61, 139, 255, .22);
+    --income: #5EE0A0; --expense: #FF8A80; --warn: #FFC15E; --income-soft: rgba(94, 224, 160, .16); --expense-soft: rgba(255, 138, 128, .16);
+    --yarn-a: #FFB340; --yarn-b: #FF8A80; --yarn-c: #5EE0A0; --yarn-d: #7DB4FF;
+    --shadow-1: 0 0 0 .5px var(--line); --shadow-2: 0 -1px 0 rgba(255, 255, 255, .12), 0 24px 70px rgba(0, 0, 0, .7);
+    --ground-a: rgba(61, 139, 255, .45); --ground-b: rgba(20, 184, 166, .26); --ground-c: rgba(139, 92, 246, .30);
+    --sheen: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 46%);
+    --glass: rgba(34, 38, 74, .46); --glass-tint: rgba(34, 38, 74, .46); --glass-edge: rgba(255, 255, 255, .24);
+    --glass-shadow: 0 14px 40px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4); }
+:root[data-theme="dark"] .card, :root[data-theme="dark"] .pill { -webkit-backdrop-filter: saturate(160%) blur(22px); backdrop-filter: saturate(160%) blur(22px); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .13), inset 0 1px 0 rgba(255, 255, 255, .1); }
+:root[data-theme="dark"] .seg::before { background: rgba(255, 255, 255, .17); }
+:root[data-theme="dark"] .acc { background: linear-gradient(150deg, color-mix(in srgb, var(--c) 78%, #fff 14%), color-mix(in srgb, var(--c) 55%, #05060D)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 .5px rgba(255, 255, 255, .18), 0 14px 30px color-mix(in srgb, var(--c) 30%, transparent); }
+:root[data-theme="dark"] .fab { background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%), #3D8BFF; }
+:root[data-theme="dark"] .btn.primary { background: linear-gradient(180deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, 0) 55%), #3D8BFF; }
+:root[data-theme="dark"] .row { background: #12152C; }
+:root[data-theme="dark"] .backdrop { background: rgba(0, 0, 0, .45); }
+</style>
+
 </head>
 <body>
   <nav class="nav" id="nav" aria-label="Main"></nav>
@@ -727,11 +756,11 @@ function dayLabel(d) {
 const timeLabel = (d) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 // ---------- Theme ------------------------------------------------------------------
-/** 'light' / 'dark' force a palette; anything else follows the system. Cached locally to avoid a flash on load. */
+/** Midnight (dark) is the default; 'light' is the alternative. Cached locally to avoid a flash on load. */
 function applyTheme(v) {
-  if (v === 'light' || v === 'dark') document.documentElement.setAttribute('data-theme', v);
-  else document.documentElement.removeAttribute('data-theme');
-  try { localStorage.setItem('mt_theme', v || 'system'); } catch (e) { /* private mode: ignore */ }
+  const t = v === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('mt_theme', t); } catch (e) { /* private mode: ignore */ }
 }
 try { applyTheme(localStorage.getItem('mt_theme')); } catch (e) { /* ignore */ }
 
@@ -1347,7 +1376,7 @@ function renderSettings(animate) {
       '<button class="btn primary" data-act="add-rule">Add a rule</button></div>';
 
   const days = Array.from({ length: 28 }, (_, i) => '<option value="' + (i + 1) + '"' + (String(i + 1) === String(st.month_start_day) ? ' selected' : '') + '>' + (i + 1) + '</option>').join('');
-  const themes = ['system', 'light', 'dark'], ti = Math.max(0, themes.indexOf(st.theme || 'system'));
+  const themes = ['dark', 'light'], ti = st.theme === 'light' ? 1 : 0;
 
   $('#page').innerHTML = '<div class="wrap' + (animate ? ' view-enter' : '') + '"><div class="page-head"><h1>Settings</h1></div>' +
     '<div class="set-section" style="margin-top:6px"><h2>General</h2></div><div class="card">' +
@@ -1355,8 +1384,8 @@ function renderSettings(animate) {
     '<input class="in set-in" data-setting="currency" maxlength="3" autocapitalize="characters" autocomplete="off" value="' + esc(st.currency) + '" aria-label="Currency"></div>' +
     '<div class="set-row"><div class="meta"><div class="t1">Month starts on day</div><div class="t2">For monthly totals and Insights</div></div>' +
     '<select class="in set-in" data-setting="month_start_day" aria-label="Month start day">' + days + '</select></div>' +
-    '<div class="set-row"><div class="meta"><div class="t1">Appearance</div></div><div class="seg" style="--n:3;--i:' + ti + '">' +
-    themes.map((t, i) => '<button class="' + (i === ti ? 'on' : '') + '" data-act="set-theme" data-v="' + t + '">' + t + '</button>').join('') + '</div></div></div>' +
+    '<div class="set-row"><div class="meta"><div class="t1">Appearance</div></div><div class="seg" style="--n:2;--i:' + ti + '">' +
+    themes.map((t, i) => '<button class="' + (i === ti ? 'on' : '') + '" data-act="set-theme" data-v="' + t + '">' + (t === 'dark' ? 'Midnight' : 'Light') + '</button>').join('') + '</div></div></div>' +
     '<div class="set-section"><h2>Expense categories</h2><button class="mini-add" data-act="add-category" data-kind="expense">' + svg('plus') + 'Add</button></div>' +
     '<div class="card list">' + catGroup('expense').map(settingsRowCat).join('') + '</div>' +
     '<div class="set-section"><h2>Income categories</h2><button class="mini-add" data-act="add-category" data-kind="income">' + svg('plus') + 'Add</button></div>' +
